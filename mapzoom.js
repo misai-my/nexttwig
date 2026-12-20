@@ -59,7 +59,9 @@
   function fit() {
     const p = parts();
     if (!p) return;
-    const z = clamp(Math.min(p.v.clientWidth / p.w, p.v.clientHeight / p.h, 1));
+    // With main quests wrapped into rows, fit the width and scroll down for the rest,
+    // so the cards stay readable.
+    const z = clamp(window.nexttwigMapRows ? Math.min(p.v.clientWidth / p.w, 1) : Math.min(p.v.clientWidth / p.w, p.v.clientHeight / p.h, 1));
     setZoom(z);
     layoutAt(p, z);
     p.v.scrollLeft = 0;

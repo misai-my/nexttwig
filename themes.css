@@ -166,3 +166,17 @@ html[data-theme="trail"] .focus-tools { border-top-color: #eadbbd; }
 .quest-check-dialog label { display: block; margin: 12px 0 6px; font-weight: 600; }
 .quest-check-dialog .quest-check-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .quest-check-dialog .quest-check-actions button { flex: 1 1 140px; min-height: 46px; }
+
+/* ---------- Map or list switch, and the list view (same in every theme) ---------- */
+.view-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.view-switch-group { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.view-switch-group button { min-height: 36px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
+.view-switch-group button[aria-pressed="true"] { background: var(--green); color: var(--paper); }
+.view-switch-fold { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+.quest-list.map-viewport { height: auto; max-height: 520px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background-image: none; }
+.quest-list .map-node.list-node { position: relative; left: auto; top: auto; width: auto; height: auto; flex-shrink: 0; margin-left: calc(var(--depth, 0) * 16px); display: flex; align-items: stretch; }
+.quest-list .map-node.list-node .map-select { flex: 1; min-width: 0; height: auto; min-height: 52px; padding: 8px 10px; border-radius: inherit; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.quest-list .map-node.list-node .map-node-title { font-size: 14px; }
+.quest-list .map-node.list-node .map-icon { width: 26px; height: 26px; font-size: 16px; }
+.quest-list .map-node.list-node .map-expand { width: auto; min-width: 92px; height: auto; flex-shrink: 0; border-top: 0; border-left: 1px solid var(--line); border-radius: inherit; border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 6px 10px; font-size: 12px; }
+@media (max-width: 520px) { .quest-list .map-node.list-node { margin-left: calc(var(--depth, 0) * 10px); } .quest-list .map-node.list-node .map-expand { min-width: 78px; } }
