@@ -204,3 +204,12 @@ html[data-theme="night"] .quest-list .map-node.list-node.depth-2::before { backg
 html[data-theme="night"] .quest-list .map-node.list-node.depth-3 { background: #1d4452; }
 html[data-theme="night"] .quest-list .map-node.list-node.depth-3::before { background: #e8c56a; }
 html .quest-list .map-node.list-node.depth-2 .map-select, html .quest-list .map-node.list-node.depth-3 .map-select { background: transparent; }
+
+/* ---------- First-time guide (same in every theme) ---------- */
+.first-guide { margin: 0 0 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 14px; }
+.first-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html .first-guide .first-guide-hide { min-height: 36px; padding: 4px 12px; font-size: 12px; border-radius: 9px; }
+.first-guide ol { margin: 6px 0 0; padding-left: 22px; }
+.first-guide li { margin: 3px 0; }
+.first-guide li.done { color: var(--muted); text-decoration: line-through; }
+.first-guide li.done::marker { content: '✓  '; color: var(--green); }

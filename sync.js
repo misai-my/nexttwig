@@ -9,6 +9,8 @@
   const STATE_KEY = 'steady-v1';
   const META_KEY = 'nexttwig-sync-v1';
   const BEFORE_KEY = 'steady-v1-before-sync';
+  // The copy this device and the account last agreed on. Merging two devices' changes compares against it.
+  const BASE_KEY = 'steady-v1-base';
   const TABLE = 'user_state';
   const SAVE_DELAY = 1500;
 
@@ -24,6 +26,28 @@
   const writeMeta = (m) => { try { rawSet.call(localStorage, META_KEY, JSON.stringify(m)); } catch {} };
   const localState = () => { try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch { return {}; } };
   const say = (t) => { try { if (typeof toast === 'function') toast(t); } catch {} };
+  const readBase = () => { try { const t = localStorage.getItem(BASE_KEY); return t ? JSON.parse(t) : null; } catch { return null; } };
+  const writeBase = (d) => { try { rawSet.call(localStorage, BASE_KEY, JSON.stringify(d || {})); } catch { try { localStorage.removeItem(BASE_KEY); } catch {} } };
+  const sameTime = (a, b) => !!a && !!b && new Date(a).getTime() === new Date(b).getTime();
+  const hasContent = (d) => !!d && ((d.tree && Array.isArray(d.tree.children) && d.tree.children.length) || (d.thoughts || []).length || (d.events || []).length || (d.reflections || []).length);
+  const mergeStates = (base, local, remote) => (typeof window.nexttwigMerge === 'function' ? window.nexttwigMerge(base, local, remote) : remote);
+
+  // Put merged notes on screen without reloading, so nothing typed in the meantime is lost.
+  function showLocal(data) {
+    applying = true;
+    try { rawSet.call(localStorage, STATE_KEY, JSON.stringify(data)); } finally { applying = false; }
+    try {
+      // eslint-disable-next-line no-global-assign
+      s = (typeof cleanState === 'function') ? cleanState(data) : data;
+      if (typeof hydrate === 'function') hydrate();
+      if (typeof render === 'function') render();
+      if (typeof renderTree === 'function') renderTree();
+      return true;
+    } catch {
+      if (!reloadingTooOften()) location.reload();
+      return false;
+    }
+  }
 
   // ---------- UI ----------
   const style = document.createElement('style');
@@ -143,7 +167,45 @@
       if (error) renderPanel(`That didn't go through: ${error.message}`);
       else renderPanel('Check your email and tap the sign-in link. It opens NextTwig here and signs you in.');
     };
-    panel.append(h, p, form);
+    // On the iPhone Home Screen app, the email link opens Safari instead of the app.
+    // So the app can also take the link pasted in.
+    const pasteHelp = document.createElement('p');
+    pasteHelp.textContent = 'Using NextTwig from your Home Screen? In the email, press and hold the sign-in link, tap Copy, then paste it here. Don\'t tap the link itself.';
+    const pasteForm = document.createElement('form');
+    const pasteInput = document.createElement('input');
+    pasteInput.type = 'url';
+    pasteInput.required = true;
+    pasteInput.placeholder = 'Paste the sign-in link';
+    pasteInput.className = 'full';
+    pasteInput.setAttribute('aria-label', 'Sign-in link from the email');
+    const pasteBtn = document.createElement('button');
+    pasteBtn.textContent = 'Sign in with link';
+    pasteForm.append(pasteInput, pasteBtn);
+    pasteForm.onsubmit = async (e) => {
+      e.preventDefault();
+      let url;
+      try { url = new URL(pasteInput.value.trim()); } catch { renderPanel('That doesn\'t look like the sign-in link. Copy the whole link from the email and try again.'); return; }
+      const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+      pasteBtn.disabled = true;
+      pasteBtn.textContent = 'Signing in…';
+      let error = null;
+      if (hashParams.get('access_token') && hashParams.get('refresh_token')) {
+        ({ error } = await client.auth.setSession({ access_token: hashParams.get('access_token'), refresh_token: hashParams.get('refresh_token') }));
+      } else {
+        const tokenHash = url.searchParams.get('token_hash') || url.searchParams.get('token');
+        const type = url.searchParams.get('type') || 'magiclink';
+        if (!tokenHash) error = { message: 'no code in the link' };
+        else {
+          ({ error } = await client.auth.verifyOtp({ token_hash: tokenHash, type }));
+          if (error && type !== 'email') ({ error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'email' }));
+        }
+      }
+      pasteBtn.disabled = false;
+      pasteBtn.textContent = 'Sign in with link';
+      if (error) renderPanel('That link didn\'t work. Links work once and expire after a while, so send a new one and paste it here without tapping it.');
+      else renderPanel();
+    };
+    panel.append(h, p, form, pasteHelp, pasteForm);
     if (message) { const m = document.createElement('p'); m.textContent = message; panel.append(m); }
   }
 
@@ -174,22 +236,51 @@
     if (!navigator.onLine) return;
     pushing = true;
     renderButton();
-    const seq = changeSeq;
-    const updated = new Date().toISOString();
-    const { error } = await client.from(TABLE).upsert({ user_id: user.id, data: localState(), updated_at: updated });
-    pushing = false;
-    if (!error) {
+    try {
+      const seq = changeSeq;
+      const before = localState();
+      let toSend = before;
+      let merged = false;
+      // If another device synced since this one last did, merge both sets of changes first.
+      const { data: row, error: readError } = await client.from(TABLE).select('data, updated_at').eq('user_id', user.id).maybeSingle();
+      if (readError) throw readError;
+      const sameUser = m.userId === user.id;
+      if (row && row.data && JSON.stringify(row.data) !== JSON.stringify(before) && (!sameUser || !sameTime(row.updated_at, m.lastSyncedAt))) {
+        toSend = mergeStates(sameUser ? readBase() : null, before, row.data);
+        merged = true;
+      }
+      const updated = new Date().toISOString();
+      const { error } = await client.from(TABLE).upsert({ user_id: user.id, data: toSend, updated_at: updated });
+      if (error) throw error;
+      writeBase(toSend);
       const after = readMeta();
       after.lastSyncedAt = updated;
       after.userId = user.id;
-      // Only clear the flag if nothing changed while we were sending.
-      if (seq === changeSeq) after.dirty = false;
-      writeMeta(after);
-      if (seq !== changeSeq) schedulePush();
-    } else {
+      if (merged) {
+        try { rawSet.call(localStorage, BEFORE_KEY, JSON.stringify(before)); } catch {}
+        if (seq === changeSeq) {
+          after.dirty = false;
+          writeMeta(after);
+          if (JSON.stringify(toSend) !== JSON.stringify(before)) { showLocal(toSend); say('Synced. Changes from your other device were added.'); }
+        } else {
+          // Edited again while syncing: keep those edits on top of the merged copy and send again.
+          const again = mergeStates(before, localState(), toSend);
+          after.dirty = true;
+          writeMeta(after);
+          showLocal(again);
+          schedulePush();
+        }
+      } else {
+        if (seq === changeSeq) after.dirty = false;
+        writeMeta(after);
+        if (seq !== changeSeq) schedulePush();
+      }
+    } catch {
       say('Could not sync just now. Your notes are safe in this browser and will sync later.');
+    } finally {
+      pushing = false;
+      renderButton();
     }
-    renderButton();
   }
 
   // Safety net: never reload more than twice in 30 seconds, whatever the reason.
@@ -209,6 +300,7 @@
     try { rawSet.call(localStorage, BEFORE_KEY, localStorage.getItem(STATE_KEY) || '{}'); } catch {}
     applying = true;
     try { rawSet.call(localStorage, STATE_KEY, JSON.stringify(data || {})); } finally { applying = false; }
+    writeBase(data || {});
     writeMeta({ userId: user.id, lastSyncedAt: updatedAt, dirty: false });
     location.reload();
     return true;
@@ -232,6 +324,7 @@
     const remoteJson = JSON.stringify(remoteData);
     const localJson = JSON.stringify(local);
     if (remoteJson === localJson) {
+      writeBase(remoteData);
       writeMeta({ userId: user.id, lastSyncedAt: row.updated_at, dirty: false });
       return false;
     }
@@ -248,12 +341,18 @@
       writeMeta({ userId: user.id, lastSyncedAt: row.updated_at, dirty: false });
       return false;
     }
+    if (!sameUser && hasContent(local)) {
+      // First sign-in on a device that already has notes: keep the notes from both.
+      writeMeta({ ...m, dirty: true });
+      await pushNow();
+      return false;
+    }
     if (!sameUser || !m.dirty) {
       // New device, or no local edits since the last sync: take the account copy.
       // The old browser copy is kept under 'steady-v1-before-sync' just in case.
       return applyRemote(row.data, row.updated_at);
     }
-    // This device has edits made since the last sync (for example offline): send them up.
+    // This device has edits made since the last sync (for example offline): merge and send them up.
     await pushNow();
     return false;
   }

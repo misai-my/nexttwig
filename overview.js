@@ -62,11 +62,68 @@
     }
   }
 
+  // ---------- Reopen where you left off (this device only) ----------
+  const PLACE_KEY = 'nexttwig-place';
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLACE_KEY) || '[]');
+    if (Array.isArray(saved) && saved.length) {
+      let n = s.tree;
+      const path = [];
+      for (const id of saved) {
+        const next = n && (n.children || []).find((c) => c && c.id === id);
+        if (!next) break;
+        path.push(id);
+        n = next;
+      }
+      if (path.length) {
+        // eslint-disable-next-line no-global-assign
+        treePath = path;
+        path.slice(0, -1).forEach((id) => { mapOpen.add(id); mapHidden.delete(id); });
+      }
+    }
+  } catch {}
+  function rememberPlace() {
+    try { localStorage.setItem(PLACE_KEY, JSON.stringify(treePath || [])); } catch {}
+  }
+
+  // ---------- First-time guide ----------
+  function addGuide() {
+    const box = document.getElementById('treeContent');
+    if (!box || s.guideDone) return;
+    const quests = s.tree.children || [];
+    const steps = [
+      { done: quests.length > 0, text: 'Add a main quest with "+ Main quest".' },
+      { done: quests.some((q) => (q.children || []).length), text: 'Tap a quest, then add a smaller step under it.' },
+      { done: !!(s.focus && s.focus.trim()) || Object.values(s.wins || {}).some((v) => Number(v) > 0), text: 'Pick a step and press "Focus on this" to start a short timer.' },
+    ];
+    if (steps.every((x) => x.done)) {
+      s.guideDone = true;
+      save();
+      try { toast('You have the basics. Tips are off now.'); } catch {}
+      return;
+    }
+    const card = document.createElement('div');
+    card.className = 'first-guide';
+    card.innerHTML = '<div class="first-guide-head"><strong>Getting started</strong><button type="button" class="first-guide-hide">Hide tips</button></div><ol></ol>';
+    const list = card.querySelector('ol');
+    steps.forEach((x) => {
+      const li = document.createElement('li');
+      li.className = x.done ? 'done' : '';
+      li.textContent = x.text;
+      if (x.done) li.setAttribute('aria-label', 'Done: ' + x.text);
+      list.append(li);
+    });
+    card.querySelector('.first-guide-hide').onclick = () => { s.guideDone = true; save(); renderTree(); };
+    box.prepend(card);
+  }
+
   const drawOverview = renderTree;
   // eslint-disable-next-line no-global-assign
   renderTree = function () {
     const result = drawOverview.apply(this, arguments);
     try { addSwitch(); } catch {}
+    try { addGuide(); } catch {}
+    rememberPlace();
     return result;
   };
   renderTree();
