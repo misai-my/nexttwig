@@ -75,11 +75,33 @@
     });
   }
 
+  // Remember which quests were left open (and which page of steps), so the map
+  // looks the same after a reload. Kept on this device only.
+  const VIEW_KEY = 'nexttwig-map-view';
+  try {
+    const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null');
+    if (saved && Array.isArray(saved.open)) {
+      saved.open.forEach((id) => mapOpen.add(id));
+      if (saved.pages && typeof saved.pages === 'object') Object.assign(mapPages, saved.pages);
+    }
+  } catch {}
+  let lastView = '';
+  function rememberView() {
+    try {
+      const view = JSON.stringify({ open: Array.from(mapOpen), pages: mapPages });
+      if (view === lastView) return;
+      lastView = view;
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {}
+  }
+
   const drawMap = renderTree;
   // eslint-disable-next-line no-global-assign
   renderTree = function () {
     const result = drawMap.apply(this, arguments);
     try { enhance(); } catch {}
+    rememberView();
     return result;
   };
+  renderTree();
 })();
