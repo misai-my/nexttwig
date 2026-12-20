@@ -10,6 +10,10 @@ Serve this folder with any static web server, for example `python3 -m http.serve
 
 In repository Settings → Pages, select **Deploy from a branch**, then **main** and **/ (root)**.
 
+## Themes
+
+Tap **Theme** at the top of the page to switch between Garden (the default), Quest trail and Night sky. Only colours, fonts and shapes change; every feature works the same. The choice is saved with your notes, so it is in backups and syncs to your other devices. The code is in `themes.js` and `themes.css`.
+
 ## Sync between devices
 
 Tap **Sign in to sync** at the top of the page, type your email and open the sign-in link on the same device. Your notes then save to your Supabase account (project `nexttwig`) a moment after each change and load on every device you sign in on. The browser copy stays as an offline cache, so NextTwig still works without a connection. The page uses only the publishable key; row level security keeps each person's row private to them. The code is in `sync.js`.
