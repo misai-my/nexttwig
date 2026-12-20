@@ -5,7 +5,7 @@
 // - Zooming no longer redraws the map, so the Map view menu stays open.
 // Works the same in every theme: only the look comes from the theme.
 (() => {
-  const MIN = 0.3;
+  const MIN = 0.15;
   const MAX = 2;
   let viewOpen = false;
 
@@ -71,12 +71,12 @@
     if (!p) return;
     const v = p.v;
 
-    // Keep the Map view menu open across redraws if the person had it open.
+    // The Map view menu is gone: its zoom buttons repeat the floating ones,
+    // and Fold now sits on the floating controls.
+    const collapse = document.getElementById('collapseMap');
+    const foldMap = collapse && collapse.onclick;
     const details = document.querySelector('.map-view-controls');
-    if (details) {
-      details.open = viewOpen;
-      details.addEventListener('toggle', () => { viewOpen = details.open; });
-    }
+    if (details) details.remove();
 
     // Floating controls on the map.
     let frame = v.parentElement;
@@ -91,17 +91,14 @@
     float.innerHTML = '<button type="button" class="map-zoom-out" aria-label="Zoom out">−</button>'
       + '<span class="map-zoom-level" aria-hidden="true"></span>'
       + '<button type="button" class="map-zoom-in" aria-label="Zoom in">+</button>'
-      + '<button type="button" class="map-zoom-fit" aria-label="Fit the whole map">Fit</button>';
+      + '<button type="button" class="map-zoom-fit" aria-label="Fit the whole map">Fit</button>'
+      + '<button type="button" class="map-zoom-fold" aria-label="Fold the map back to the top">Fold</button>';
     frame.append(float);
     float.querySelector('.map-zoom-out').onclick = () => zoomTo(getZoom() / 1.25);
     float.querySelector('.map-zoom-in').onclick = () => zoomTo(getZoom() * 1.25);
     float.querySelector('.map-zoom-fit').onclick = fit;
-
-    // The menu's own buttons zoom the same smooth way.
-    const zi = document.getElementById('zoomIn');
-    const zo = document.getElementById('zoomOut');
-    if (zi) zi.onclick = () => zoomTo(getZoom() * 1.25);
-    if (zo) zo.onclick = () => zoomTo(getZoom() / 1.25);
+    const foldBtn = float.querySelector('.map-zoom-fold');
+    if (foldMap) foldBtn.onclick = foldMap; else foldBtn.remove();
 
     layoutAt(p, clamp(getZoom()));
 
