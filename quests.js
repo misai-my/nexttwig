@@ -105,6 +105,17 @@
   function enhance() {
     const btn = $q('addMainQuest');
     if (btn) btn.onclick = onMainQuest;
+    // The map has two more ways to add a main quest: the "+ Main quest" tab under
+    // "Your adventure", and "Add a main quest" when the top of the map is selected.
+    try {
+      const root = s.tree && s.tree.id;
+      document.querySelectorAll('[data-expand-node]').forEach((b) => {
+        if (root && b.dataset.expandNode === root) b.onclick = onMainQuest;
+      });
+      const add = $q('mapAdd');
+      const cur = treeNode();
+      if (add && cur && cur.kind === 'adventure') add.onclick = onMainQuest;
+    } catch {}
     const form = $q('mapForm');
     if (form && pendingAdd) {
       const spot = pendingAdd;
