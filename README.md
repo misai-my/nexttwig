@@ -27,3 +27,8 @@ Notes and progress stay in the browser on each device. A new website address has
 ## Source
 
 Copied from the existing ChatGPT Site, source commit `0b436307488c29219a51c225efbfda5c78c0ef40`. Application files are unchanged.
+
+## Steps under a main quest
+
+- Each main quest starts folded on the map and shows only its next unfinished step. Tap "+ N more" to see the rest, and "− Hide" to fold it again.
+- Once a quest has more than 5 steps, adding another shows a gentle note. You can make that step its own main quest, park it as a thought, or keep it. It never stops you adding.
