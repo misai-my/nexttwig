@@ -55,7 +55,29 @@
     box.append(split, park, keep);
   }
 
+  // A folded main quest with only one step already shows that step, so opening it
+  // would change nothing. Its tab adds a step instead.
+  function fixSingleStepTabs() {
+    document.querySelectorAll('[data-expand-node]').forEach((b) => {
+      const quest = (s.tree.children || []).find((q) => q.id === b.dataset.expandNode);
+      if (!quest || mapOpen.has(quest.id)) return;
+      const kids = quest.children || [];
+      if (kids.length !== 1 || kids[0].done) return;
+      b.setAttribute('aria-label', 'Add a step to ' + quest.title);
+      b.removeAttribute('aria-expanded');
+      b.onclick = () => {
+        treePath = [quest.id];
+        treeAdding = true;
+        mapEditing = false;
+        renderTree();
+        const title = $s('mapTitle');
+        if (title) title.focus();
+      };
+    });
+  }
+
   function enhance() {
+    try { fixSingleStepTabs(); } catch {}
     const form = $s('mapForm');
     if (!form) return;
     let quest = null;
