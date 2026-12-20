@@ -140,3 +140,13 @@ html[data-theme="night"] .theme-option[aria-pressed="true"] { outline-color: #e8
   html[data-theme="night"] aside > nav { background: #0b171d; border-top-color: #23404b; }
   html[data-theme="night"] aside { border-bottom-color: #23404b; }
 }
+
+/* ---------- Shared fixes for the darker and warmer themes ---------- */
+html[data-theme="trail"] nav button:not(.active), html[data-theme="night"] nav button:not(.active) { background: transparent; border-color: transparent; }
+html[data-theme="trail"] .map-view-controls summary { background: #fffaf0; border-color: #e1c999; color: #3a2f1f; }
+html[data-theme="trail"] .map-view-controls > .row { border-color: #e6d3ad; }
+html[data-theme="night"] .map-view-controls summary { background: #172f39; border-color: #2f5563; color: #e6eef0; }
+html[data-theme="night"] .map-view-controls > .row { border-color: #23404b; }
+html[data-theme="night"] .map-viewport { background-image: radial-gradient(circle, #8aa6ad55 1px, transparent 1.5px); background-size: 34px 34px; }
+html[data-theme="night"] .focus-tools, html[data-theme="night"] .quiet-encouragement { border-top-color: #23404b; }
+html[data-theme="trail"] .focus-tools { border-top-color: #eadbbd; }
