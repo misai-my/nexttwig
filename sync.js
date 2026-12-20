@@ -192,12 +192,26 @@
     renderButton();
   }
 
+  // Safety net: never reload more than twice in 30 seconds, whatever the reason.
+  function reloadingTooOften() {
+    try {
+      const now = Date.now();
+      const times = JSON.parse(sessionStorage.getItem('nexttwig-sync-reloads') || '[]').filter((t) => now - t < 30000);
+      if (times.length >= 2) return true;
+      times.push(now);
+      sessionStorage.setItem('nexttwig-sync-reloads', JSON.stringify(times));
+    } catch {}
+    return false;
+  }
+
   function applyRemote(data, updatedAt) {
+    if (reloadingTooOften()) return false;
     try { rawSet.call(localStorage, BEFORE_KEY, localStorage.getItem(STATE_KEY) || '{}'); } catch {}
     applying = true;
     try { rawSet.call(localStorage, STATE_KEY, JSON.stringify(data || {})); } finally { applying = false; }
     writeMeta({ userId: user.id, lastSyncedAt: updatedAt, dirty: false });
     location.reload();
+    return true;
   }
 
   // Bring this device up to date. Returns true if the page is reloading.
@@ -213,17 +227,31 @@
       await pushNow();
       return false;
     }
-    const remoteJson = JSON.stringify(row.data || {});
-    const localJson = JSON.stringify(localState());
+    const remoteData = row.data || {};
+    const local = localState();
+    const remoteJson = JSON.stringify(remoteData);
+    const localJson = JSON.stringify(local);
     if (remoteJson === localJson) {
+      writeMeta({ userId: user.id, lastSyncedAt: row.updated_at, dirty: false });
+      return false;
+    }
+    // Which quests are open or folded is only how the map looks. When that is the
+    // only difference, never reload the page for it.
+    const withoutView = (o) => { const c = Object.assign({}, o); delete c.mapView; return JSON.stringify(c); };
+    if (withoutView(remoteData) === withoutView(local)) {
+      if (sameUser && m.dirty) { await pushNow(); return false; }
+      if (remoteData.mapView) {
+        applying = true;
+        try { rawSet.call(localStorage, STATE_KEY, JSON.stringify(Object.assign({}, local, { mapView: remoteData.mapView }))); } finally { applying = false; }
+        try { if (typeof window.nexttwigApplyView === 'function') window.nexttwigApplyView(remoteData.mapView); } catch {}
+      }
       writeMeta({ userId: user.id, lastSyncedAt: row.updated_at, dirty: false });
       return false;
     }
     if (!sameUser || !m.dirty) {
       // New device, or no local edits since the last sync: take the account copy.
       // The old browser copy is kept under 'steady-v1-before-sync' just in case.
-      applyRemote(row.data, row.updated_at);
-      return true;
+      return applyRemote(row.data, row.updated_at);
     }
     // This device has edits made since the last sync (for example offline): send them up.
     await pushNow();

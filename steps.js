@@ -112,16 +112,40 @@
   } catch {}
   let lastView = '';
   try { lastView = JSON.stringify(s.mapView || null); } catch {}
+  // Save the view only after the person has touched the page. Saving while the
+  // page loads made this copy differ from the account copy every time, so a
+  // signed-in phone kept reloading.
+  let touched = false;
+  const markTouched = () => { touched = true; };
+  document.addEventListener('pointerdown', markTouched, { capture: true });
+  document.addEventListener('keydown', markTouched, { capture: true });
+  const currentView = () => ({ open: Array.from(mapOpen), pages: Object.assign({}, mapPages) });
   function rememberView() {
     try {
-      const view = { open: Array.from(mapOpen), pages: Object.assign({}, mapPages) };
+      const view = currentView();
       const text = JSON.stringify(view);
       if (text === lastView) return;
       lastView = text;
+      if (!touched) return;
       s.mapView = view;
       save();
     } catch {}
   }
+  // Sync calls this when only the open and folded quests differ from the account copy,
+  // so the map can follow your other device without reloading the page.
+  window.nexttwigApplyView = (view) => {
+    try {
+      if (!view || !Array.isArray(view.open)) return;
+      mapOpen.clear();
+      mapOpen.add(s.tree.id);
+      view.open.forEach((id) => mapOpen.add(id));
+      Object.keys(mapPages).forEach((k) => delete mapPages[k]);
+      if (view.pages && typeof view.pages === 'object') Object.assign(mapPages, view.pages);
+      s.mapView = view;
+      lastView = JSON.stringify(currentView());
+      renderTree();
+    } catch {}
+  };
 
   const drawMap = renderTree;
   // eslint-disable-next-line no-global-assign
