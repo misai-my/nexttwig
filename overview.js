@@ -45,12 +45,6 @@
       };
     });
     anchor.before(bar);
-
-    // Keep the selected quest in view in the list.
-    if (mode === 'list') {
-      const sel = v.querySelector('.map-node.selected');
-      if (sel && sel.offsetTop > v.clientHeight) v.scrollTop = sel.offsetTop - v.clientHeight / 3;
-    }
   }
 
   const drawOverview = renderTree;
