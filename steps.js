@@ -76,22 +76,28 @@
   }
 
   // Remember which quests were left open (and which page of steps), so the map
-  // looks the same after a reload. Kept on this device only.
-  const VIEW_KEY = 'nexttwig-map-view';
+  // looks the same after a reload. It is kept with the rest of your notes, so it
+  // also syncs to your other devices when you are signed in.
+  const OLD_VIEW_KEY = 'nexttwig-map-view';
   try {
-    const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null');
+    let saved = s.mapView;
+    if (!saved) saved = JSON.parse(localStorage.getItem(OLD_VIEW_KEY) || 'null');
     if (saved && Array.isArray(saved.open)) {
       saved.open.forEach((id) => mapOpen.add(id));
       if (saved.pages && typeof saved.pages === 'object') Object.assign(mapPages, saved.pages);
     }
+    localStorage.removeItem(OLD_VIEW_KEY);
   } catch {}
   let lastView = '';
+  try { lastView = JSON.stringify(s.mapView || null); } catch {}
   function rememberView() {
     try {
-      const view = JSON.stringify({ open: Array.from(mapOpen), pages: mapPages });
-      if (view === lastView) return;
-      lastView = view;
-      localStorage.setItem(VIEW_KEY, view);
+      const view = { open: Array.from(mapOpen), pages: Object.assign({}, mapPages) };
+      const text = JSON.stringify(view);
+      if (text === lastView) return;
+      lastView = text;
+      s.mapView = view;
+      save();
     } catch {}
   }
 

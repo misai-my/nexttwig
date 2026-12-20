@@ -30,5 +30,5 @@ Copied from the existing ChatGPT Site, source commit `0b436307488c29219a51c225ef
 
 ## Steps under a main quest
 
-- Each new main quest starts folded on the map and shows only its next unfinished step. Tap "+ N more" to see the rest, and "− Hide" to fold it again. The map remembers which quests you left open, on this device.
+- Each new main quest starts folded on the map and shows only its next unfinished step. Tap "+ N more" to see the rest, and "− Hide" to fold it again. The map remembers which quests you left open, and this syncs to your other devices when you are signed in.
 - Once a quest has more than 5 steps, adding another shows a gentle note. You can make that step its own main quest, park it as a thought, or keep it. It never stops you adding.
