@@ -20,7 +20,7 @@
   }
 
   function nudge(quest, step) {
-    if (typeof toast === 'function') toast('“' + quest.title + '” has ' + quest.children.length + ' steps now. Want to keep it light?');
+    if (typeof toast === 'function') toast('“' + quest.title + '” has ' + quest.children.length + ' steps now. To keep it light, you can move “' + step.title + '” out.');
     try { clearTimeout(toastTimer); } catch {}
     const box = $s('toast');
     if (!box) return;
