@@ -55,29 +55,7 @@
     box.append(split, park, keep);
   }
 
-  // A folded main quest with only one step already shows that step, so opening it
-  // would change nothing. Its tab adds a step instead.
-  function fixSingleStepTabs() {
-    document.querySelectorAll('[data-expand-node]').forEach((b) => {
-      const quest = (s.tree.children || []).find((q) => q.id === b.dataset.expandNode);
-      if (!quest || mapOpen.has(quest.id)) return;
-      const kids = quest.children || [];
-      if (kids.length !== 1 || kids[0].done) return;
-      b.setAttribute('aria-label', 'Add a step to ' + quest.title);
-      b.removeAttribute('aria-expanded');
-      b.onclick = () => {
-        treePath = [quest.id];
-        treeAdding = true;
-        mapEditing = false;
-        renderTree();
-        const title = $s('mapTitle');
-        if (title) title.focus();
-      };
-    });
-  }
-
   function enhance() {
-    try { fixSingleStepTabs(); } catch {}
     const form = $s('mapForm');
     if (!form) return;
     let quest = null;
@@ -107,6 +85,7 @@
     if (saved && Array.isArray(saved.open)) {
       saved.open.forEach((id) => mapOpen.add(id));
       if (saved.pages && typeof saved.pages === 'object') Object.assign(mapPages, saved.pages);
+      if (Array.isArray(saved.hidden)) saved.hidden.forEach((id) => mapHidden.add(id));
     }
     localStorage.removeItem(OLD_VIEW_KEY);
   } catch {}
@@ -119,7 +98,7 @@
   const markTouched = () => { touched = true; };
   document.addEventListener('pointerdown', markTouched, { capture: true });
   document.addEventListener('keydown', markTouched, { capture: true });
-  const currentView = () => ({ open: Array.from(mapOpen), pages: Object.assign({}, mapPages) });
+  const currentView = () => ({ open: Array.from(mapOpen), hidden: Array.from(mapHidden), pages: Object.assign({}, mapPages) });
   function rememberView() {
     try {
       const view = currentView();
@@ -139,6 +118,8 @@
       mapOpen.clear();
       mapOpen.add(s.tree.id);
       view.open.forEach((id) => mapOpen.add(id));
+      mapHidden.clear();
+      (view.hidden || []).forEach((id) => mapHidden.add(id));
       Object.keys(mapPages).forEach((k) => delete mapPages[k]);
       if (view.pages && typeof view.pages === 'object') Object.assign(mapPages, view.pages);
       s.mapView = view;
