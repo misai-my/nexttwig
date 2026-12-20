@@ -36,6 +36,18 @@
     try {
       treePath = spot.path;
       if (!treeNode() || treeNode().id !== spot.id) { treePath = []; }
+      // Show the page of the map that holds the quest, so it is on screen again.
+      try {
+        let parent = s.tree;
+        for (const id of treePath) {
+          const kids = parent.children || [];
+          const i = kids.findIndex((c) => c.id === id);
+          if (i < 0) break;
+          mapPages[parent.id] = Math.floor(i / 3);
+          if (typeof mapOpen !== 'undefined') mapOpen.add(parent.id);
+          parent = kids[i];
+        }
+      } catch {}
       treeAdding = false;
       mapEditing = false;
       renderTree();
