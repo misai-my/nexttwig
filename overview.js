@@ -87,9 +87,18 @@
   }
 
   // ---------- First-time guide ----------
+  // People who already had quests with steps before the tips existed don't need them.
+  try {
+    if (s.guideDone === undefined && !s.guideSeen && (s.tree.children || []).some((q) => (q.children || []).length)) {
+      s.guideDone = true;
+      save();
+    }
+  } catch {}
+
   function addGuide() {
     const box = document.getElementById('treeContent');
     if (!box || s.guideDone) return;
+    if (!s.guideSeen) { s.guideSeen = true; save(); }
     const quests = s.tree.children || [];
     const steps = [
       { done: quests.length > 0, text: 'Add a main quest with "+ Main quest".' },
