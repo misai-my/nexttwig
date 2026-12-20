@@ -58,13 +58,26 @@
   if (top) top.insertAdjacentElement('afterend', panel);
   btn.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) renderPanel(); };
 
+  // Only the footer's opening sentence changes; its backup and removed-branch tools stay untouched.
   const footer = document.querySelector('main footer');
-  const footerText = footer ? footer.textContent : '';
+  let footerNote = null;
+  let footerText = '';
+  if (footer) {
+    const first = footer.firstChild;
+    footerNote = document.createElement('span');
+    if (first && first.nodeType === Node.TEXT_NODE) {
+      footerText = first.textContent;
+      footer.replaceChild(footerNote, first);
+    } else {
+      footer.prepend(footerNote);
+    }
+    footerNote.textContent = footerText;
+  }
 
   function renderButton() {
     btn.classList.toggle('on', !!user);
     btn.textContent = user ? (pushing ? 'Syncing…' : 'Synced') : 'Sign in to sync';
-    if (footer) footer.textContent = user
+    if (footerNote) footerNote.textContent = user
       ? 'Your notes sync to your account and stay in this browser for offline use. Export a backup to keep an extra copy. NextTwig is a planning and reflection tool.'
       : footerText;
   }
