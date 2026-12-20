@@ -7,7 +7,7 @@
 (() => {
   const MIN = 0.15;
   const MAX = 2;
-  let viewOpen = false;
+  let firstOpen = true;
 
   const getZoom = () => { try { return mapZoom; } catch { return 1; } };
   const setZoom = (z) => { try { mapZoom = z; } catch {} };
@@ -101,6 +101,21 @@
     if (foldMap) foldBtn.onclick = foldMap; else foldBtn.remove();
 
     layoutAt(p, clamp(getZoom()));
+
+    // When the page first opens, center the map on the selected card.
+    if (firstOpen) {
+      firstOpen = false;
+      const centerSelected = () => {
+        const q = parts();
+        const node = q && q.v.querySelector('.map-node.selected');
+        if (!node) return;
+        const z = clamp(getZoom());
+        const left = parseFloat(q.stage.style.marginLeft) || 0;
+        q.v.scrollLeft = (node.offsetLeft + node.offsetWidth / 2) * z + left - q.v.clientWidth / 2;
+      };
+      setTimeout(centerSelected, 80);
+      window.addEventListener('load', () => setTimeout(centerSelected, 80), { once: true });
+    }
 
     // Two-finger pinch on the map zooms the map only.
     let pinch = null;
