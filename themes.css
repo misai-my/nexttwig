@@ -203,3 +203,4 @@ html[data-theme="night"] .quest-list .map-node.list-node.depth-2 { background: #
 html[data-theme="night"] .quest-list .map-node.list-node.depth-2::before { background: #5aa6b8; }
 html[data-theme="night"] .quest-list .map-node.list-node.depth-3 { background: #1d4452; }
 html[data-theme="night"] .quest-list .map-node.list-node.depth-3::before { background: #e8c56a; }
+html .quest-list .map-node.list-node.depth-2 .map-select, html .quest-list .map-node.list-node.depth-3 .map-select { background: transparent; }
