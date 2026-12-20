@@ -161,3 +161,8 @@ html[data-theme="trail"] .focus-tools { border-top-color: #eadbbd; }
 @media (max-width: 600px) {
   .map-viewport { height: clamp(300px, 55dvh, 480px); }
 }
+
+/* ---------- "+ Main quest" gentle check (same in every theme) ---------- */
+.quest-check-dialog label { display: block; margin: 12px 0 6px; font-weight: 600; }
+.quest-check-dialog .quest-check-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.quest-check-dialog .quest-check-actions button { flex: 1 1 140px; min-height: 46px; }
