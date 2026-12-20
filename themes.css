@@ -187,3 +187,19 @@ html .overview-row .view-switch-fold { min-height: 38px; padding: 0 14px; border
   .quest-list .map-node.list-node { margin-left: calc(var(--depth, 0) * 10px); }
   .quest-list .map-node.list-node .map-expand { min-width: 78px; }
 }
+
+/* ---------- List: steps get their own shade, steps under steps a deeper one ---------- */
+.quest-list .map-node.list-node.depth-2::before, .quest-list .map-node.list-node.depth-3::before { content: ''; position: absolute; left: 3px; top: 7px; bottom: 7px; width: 4px; border-radius: 4px; pointer-events: none; }
+.quest-list .map-node.list-node.depth-2 .map-select, .quest-list .map-node.list-node.depth-3 .map-select { padding-left: 14px; }
+html[data-theme="garden"] .quest-list .map-node.list-node.depth-2 { background: #eef4e6; }
+html[data-theme="garden"] .quest-list .map-node.list-node.depth-2::before { background: #8baa74; }
+html[data-theme="garden"] .quest-list .map-node.list-node.depth-3 { background: #e2ecd6; }
+html[data-theme="garden"] .quest-list .map-node.list-node.depth-3::before { background: #4f7d43; }
+html[data-theme="trail"] .quest-list .map-node.list-node.depth-2 { background: #fbefd8; }
+html[data-theme="trail"] .quest-list .map-node.list-node.depth-2::before { background: #e1a04a; }
+html[data-theme="trail"] .quest-list .map-node.list-node.depth-3 { background: #f4e0bb; }
+html[data-theme="trail"] .quest-list .map-node.list-node.depth-3::before { background: #b5742a; }
+html[data-theme="night"] .quest-list .map-node.list-node.depth-2 { background: #173642; }
+html[data-theme="night"] .quest-list .map-node.list-node.depth-2::before { background: #5aa6b8; }
+html[data-theme="night"] .quest-list .map-node.list-node.depth-3 { background: #1d4452; }
+html[data-theme="night"] .quest-list .map-node.list-node.depth-3::before { background: #e8c56a; }
