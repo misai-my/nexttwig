@@ -1,0 +1,31 @@
+NEXTTWIG — GITHUB UPLOAD GUIDE
+
+1. Download NextTwig-GitHub-Upload.zip from Google Drive and extract it.
+2. Sign into GitHub as misai-my. Create a repository named nexttwig.
+   Choose Public if you want to use free GitHub Pages on a free account.
+3. In the empty repository, choose "uploading an existing file".
+   Upload the extracted files, NOT the ZIP itself or a containing folder.
+   index.html, app.js, comfort.js, branches.js and comfort.css must be
+   directly in the repository root. Include the other files too.
+4. Commit the files to the main branch.
+5. Go to Settings > Pages. Under Build and deployment, choose
+   "Deploy from a branch", then "main" and "/ (root)". Click Save.
+6. Wait for GitHub Pages to finish publishing. The Pages settings will
+   show the live site link. If the owner is misai-my and repository is
+   nexttwig, the expected address is https://misai-my.github.io/nexttwig/.
+   That address is not live until you complete deployment.
+
+MOVING YOUR EXISTING PROGRESS
+
+On your original site, use Export backup:
+https://steady-neptune.neptune-itnos.chatgpt.site
+Then use Restore backup on the new GitHub Pages site.
+Browser storage belongs to each website address, so progress will not
+transfer automatically. Do not upload your personal backup to GitHub.
+
+ABOUT THIS COPY
+
+The five application files are copied unchanged from the existing site.
+No API keys, server, installation or build step is required.
+JavaScript syntax and referenced local assets were checked.
+No repository has been created and no GitHub Pages deployment has run.
