@@ -1,0 +1,254 @@
+// NextTwig sync: sign in by email link, then keep this device's notes
+// in step with your other devices through Supabase.
+// The browser copy (localStorage 'steady-v1') stays as the offline cache,
+// and Export / Restore backup keep working as before.
+(() => {
+  const SUPABASE_URL = 'https://dbfyiaftjochyafateup.supabase.co';
+  // Publishable key: safe to ship in the page. Each row is locked to its owner by row level security.
+  const SUPABASE_KEY = 'sb_publishable_XN5tytjbpxSBPhE4-t3WHg_cnT5-pCX';
+  const STATE_KEY = 'steady-v1';
+  const META_KEY = 'nexttwig-sync-v1';
+  const BEFORE_KEY = 'steady-v1-before-sync';
+  const TABLE = 'user_state';
+  const SAVE_DELAY = 1500;
+
+  const rawSet = Storage.prototype.setItem;
+  let client = null;
+  let user = null;
+  let pushTimer = null;
+  let pushing = false;
+  let applying = false;
+  let changeSeq = 0;
+
+  const readMeta = () => { try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch { return {}; } };
+  const writeMeta = (m) => { try { rawSet.call(localStorage, META_KEY, JSON.stringify(m)); } catch {} };
+  const localState = () => { try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); } catch { return {}; } };
+  const say = (t) => { try { if (typeof toast === 'function') toast(t); } catch {} };
+
+  // ---------- UI ----------
+  const style = document.createElement('style');
+  style.textContent = `
+    .sync-btn { margin-left: 8px; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #c7d5be; background: #f4f7ef; color: #3f5f3a; cursor: pointer; min-height: 30px; }
+    .sync-btn.on { background: #e1ecd8; border-color: #8baa74; }
+    .sync-panel { margin: 12px 0 4px; padding: 16px 18px; border: 1px solid #d0ddc6; border-radius: 14px; background: #fffef9; }
+    .sync-panel h2 { font-size: 18px; margin: 0 0 6px; }
+    .sync-panel p { margin: 6px 0; font-size: 14px; color: #5a6c5d; }
+    .sync-panel form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .sync-panel input[type=email] { flex: 1 1 220px; min-height: 42px; }
+    .sync-panel .row-end { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  `;
+  document.head.appendChild(style);
+
+  const top = document.querySelector('main .top');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'sync-btn';
+  btn.textContent = 'Sign in to sync';
+  if (top) {
+    const holder = document.createElement('span');
+    const pill = top.querySelector('.pill');
+    if (pill) { holder.appendChild(pill); }
+    holder.appendChild(btn);
+    top.appendChild(holder);
+  }
+
+  const panel = document.createElement('div');
+  panel.className = 'sync-panel';
+  panel.hidden = true;
+  if (top) top.insertAdjacentElement('afterend', panel);
+  btn.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) renderPanel(); };
+
+  const footer = document.querySelector('main footer');
+  const footerText = footer ? footer.textContent : '';
+
+  function renderButton() {
+    btn.classList.toggle('on', !!user);
+    btn.textContent = user ? (pushing ? 'Syncing…' : 'Synced') : 'Sign in to sync';
+    if (footer) footer.textContent = user
+      ? 'Your notes sync to your account and stay in this browser for offline use. Export a backup to keep an extra copy. NextTwig is a planning and reflection tool.'
+      : footerText;
+  }
+
+  function renderPanel(message) {
+    panel.innerHTML = '';
+    const h = document.createElement('h2');
+    const p = document.createElement('p');
+    if (!client) {
+      h.textContent = 'Sync is unavailable';
+      p.textContent = 'The sign-in service could not load. Check your connection and reload the page. Your notes are still saved in this browser.';
+      panel.append(h, p);
+      return;
+    }
+    if (user) {
+      h.textContent = 'Synced';
+      p.textContent = `Signed in as ${user.email}. Changes save to your account a moment after you make them, and show up on your other devices when you open NextTwig there.`;
+      const row = document.createElement('div');
+      row.className = 'row-end';
+      const now = document.createElement('button');
+      now.type = 'button';
+      now.textContent = 'Sync now';
+      now.onclick = async () => { await pull(true); await pushNow(); renderPanel('Up to date.'); };
+      const out = document.createElement('button');
+      out.type = 'button';
+      out.textContent = 'Sign out';
+      out.onclick = async () => {
+        await pushNow();
+        await client.auth.signOut();
+        user = null;
+        writeMeta({});
+        renderButton();
+        renderPanel('Signed out. Your notes stay in this browser.');
+      };
+      row.append(now, out);
+      panel.append(h, p);
+      if (message) { const m = document.createElement('p'); m.textContent = message; panel.append(m); }
+      panel.append(row);
+      return;
+    }
+    h.textContent = 'Sign in to sync your devices';
+    p.textContent = 'Type your email and we\'ll send you a sign-in link. Open the link on this same device, and your notes will sync across every device you sign in on.';
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    input.type = 'email';
+    input.required = true;
+    input.placeholder = 'you@example.com';
+    input.autocomplete = 'email';
+    input.className = 'full';
+    input.setAttribute('aria-label', 'Email');
+    const send = document.createElement('button');
+    send.className = 'primary';
+    send.textContent = 'Send sign-in link';
+    form.append(input, send);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      send.disabled = true;
+      send.textContent = 'Sending…';
+      const redirect = location.origin + location.pathname;
+      const { error } = await client.auth.signInWithOtp({ email: input.value.trim(), options: { emailRedirectTo: redirect } });
+      send.disabled = false;
+      send.textContent = 'Send sign-in link';
+      if (error) renderPanel(`That didn't go through: ${error.message}`);
+      else renderPanel('Check your email and tap the sign-in link. It opens NextTwig here and signs you in.');
+    };
+    panel.append(h, p, form);
+    if (message) { const m = document.createElement('p'); m.textContent = message; panel.append(m); }
+  }
+
+  // ---------- sync ----------
+  // Watch every save of the app's state, from app.js and branches.js alike.
+  Storage.prototype.setItem = function (k, v) {
+    rawSet.call(this, k, v);
+    if (this === localStorage && k === STATE_KEY && !applying) {
+      const m = readMeta();
+      m.dirty = true;
+      writeMeta(m);
+      changeSeq++;
+      schedulePush();
+    }
+  };
+
+  function schedulePush() {
+    if (!user) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushNow, SAVE_DELAY);
+  }
+
+  async function pushNow() {
+    clearTimeout(pushTimer);
+    if (!user || !client || pushing) return;
+    const m = readMeta();
+    if (!m.dirty) return;
+    if (!navigator.onLine) return;
+    pushing = true;
+    renderButton();
+    const seq = changeSeq;
+    const updated = new Date().toISOString();
+    const { error } = await client.from(TABLE).upsert({ user_id: user.id, data: localState(), updated_at: updated });
+    pushing = false;
+    if (!error) {
+      const after = readMeta();
+      after.lastSyncedAt = updated;
+      after.userId = user.id;
+      // Only clear the flag if nothing changed while we were sending.
+      if (seq === changeSeq) after.dirty = false;
+      writeMeta(after);
+      if (seq !== changeSeq) schedulePush();
+    } else {
+      say('Could not sync just now. Your notes are safe in this browser and will sync later.');
+    }
+    renderButton();
+  }
+
+  function applyRemote(data, updatedAt) {
+    try { rawSet.call(localStorage, BEFORE_KEY, localStorage.getItem(STATE_KEY) || '{}'); } catch {}
+    applying = true;
+    try { rawSet.call(localStorage, STATE_KEY, JSON.stringify(data || {})); } finally { applying = false; }
+    writeMeta({ userId: user.id, lastSyncedAt: updatedAt, dirty: false });
+    location.reload();
+  }
+
+  // Bring this device up to date. Returns true if the page is reloading.
+  async function pull(manual) {
+    if (!user || !client) return false;
+    const { data: row, error } = await client.from(TABLE).select('data, updated_at').eq('user_id', user.id).maybeSingle();
+    if (error) { if (manual) say('Could not reach your account just now.'); return false; }
+    const m = readMeta();
+    const sameUser = m.userId === user.id;
+    if (!row) {
+      // First device for this account: upload what is here.
+      writeMeta({ ...m, userId: user.id, dirty: true });
+      await pushNow();
+      return false;
+    }
+    const remoteJson = JSON.stringify(row.data || {});
+    const localJson = JSON.stringify(localState());
+    if (remoteJson === localJson) {
+      writeMeta({ userId: user.id, lastSyncedAt: row.updated_at, dirty: false });
+      return false;
+    }
+    if (!sameUser || !m.dirty) {
+      // New device, or no local edits since the last sync: take the account copy.
+      // The old browser copy is kept under 'steady-v1-before-sync' just in case.
+      applyRemote(row.data, row.updated_at);
+      return true;
+    }
+    // This device has edits made since the last sync (for example offline): send them up.
+    await pushNow();
+    return false;
+  }
+
+  async function start() {
+    if (!window.supabase || !window.supabase.createClient) { renderButton(); return; }
+    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
+    const { data } = await client.auth.getSession();
+    user = data.session ? data.session.user : null;
+    renderButton();
+    if (user) {
+      if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
+      await pull(false);
+    }
+    client.auth.onAuthStateChange(async (event, session) => {
+      const was = user;
+      user = session ? session.user : null;
+      renderButton();
+      if (event === 'SIGNED_IN' && user && (!was || was.id !== user.id)) {
+        if (location.hash.includes('access_token')) history.replaceState(null, '', location.pathname + location.search);
+        say('Signed in. Syncing your notes…');
+        const reloading = await pull(false);
+        if (!reloading) say('Your notes are synced.');
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') pushNow();
+    else if (user) { const m = readMeta(); if (m.dirty) pushNow(); else pull(false); }
+  });
+  window.addEventListener('online', () => pushNow());
+  window.addEventListener('pagehide', () => pushNow());
+
+  renderButton();
+  start().catch(() => renderButton());
+})();
