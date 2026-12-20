@@ -8,6 +8,7 @@ html body .layout { margin-top: 14px; gap: 14px; }
 html body .stack { gap: 14px; }
 html body footer { margin-top: 18px; }
 html body .map-selection { margin-top: 10px; }
+@media (min-width: 601px) { html body .map-viewport { height: clamp(340px, 58vh, 640px); } }
 
 @media (max-width: 600px) {
   /* Top bar: thinner. */
