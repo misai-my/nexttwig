@@ -171,7 +171,7 @@ html[data-theme="trail"] .focus-tools { border-top-color: #eadbbd; }
 .view-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
 .view-switch-group { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .view-switch-group button { min-height: 36px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
-.view-switch-group button[aria-pressed="true"] { background: var(--green); color: var(--paper); }
+html .view-switch .view-switch-group button[aria-pressed="true"], html .view-switch .view-switch-group button[aria-pressed="true"]:hover { background: var(--green); color: var(--paper); border-color: transparent; }
 .view-switch-fold { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600; }
 .quest-list.map-viewport { height: auto; max-height: 520px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background-image: none; }
 .quest-list .map-node.list-node { position: relative; left: auto; top: auto; width: auto; height: auto; flex-shrink: 0; margin-left: calc(var(--depth, 0) * 16px); display: flex; align-items: stretch; }
