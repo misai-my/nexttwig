@@ -31,6 +31,7 @@ html body .map-selection { margin-top: 10px; }
   html body .page > p.muted { display: none; }
   html body #tree > .row.between .eyebrow { display: none; }
   html body #tree > .row.between { margin: 0; }
+  html body #treeBack, html body #treeHome { min-height: 38px; padding: 4px 12px !important; font-size: 13px !important; border-radius: 10px; }
   html body #tree > .row.between:first-child:not(:has(button:not(.hidden))) { display: none; }
   html body .page > button[data-go="tree"] { min-height: 40px; padding: 6px 12px !important; font-size: 13px; }
 
