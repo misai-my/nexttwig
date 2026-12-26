@@ -319,3 +319,8 @@ html .grid-pager button { min-height: 44px; padding: 6px 12px; font-size: 13px; 
   .grid-top, .grid-near { display: none; }
   .quest-grid.deep .grid-near { display: block; max-width: 560px; margin: 16px auto 0; }
 }
+
+/* ---------- Add a plan ---------- */
+html .add-plan-row button { min-height: 44px; margin-top: 12px; font-size: 14px; }
+.add-plan-dialog label { margin: 12px 0 6px; }
+.add-plan-dialog textarea { font-size: 16px; }

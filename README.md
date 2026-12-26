@@ -18,6 +18,10 @@ Tap **Theme** at the top of the page to switch between Garden (the default), Que
 
 **Map | List | Grid** above the quests changes how they are laid out. Grid is a 9 by 9 sudoku-style planner: your main goal in the center, 8 main quests around it, and a 3 by 3 block for each quest with its steps. It uses the same quests as the map, in any theme. With more than 8 quests or steps, Previous and Next show the rest. On a phone, tap a block in the small picture to open it. The code is in `grid.js`.
 
+## Add a plan
+
+**Add a plan** at the bottom of the page takes a plain text plan, pasted or from a file, and adds it to your quests without replacing anything. Put each main quest on its own line with its steps under it as `- step`, or `- [x] step` if it is done. A first line `Goal: ...` names your main goal if you have not named one. Quests with the same name only get the steps they are missing. The code is in `addplan.js`.
+
 ## Sync between devices
 
 Tap **Sign in to sync** at the top of the page, type your email and open the sign-in link on the same device. Your notes then save to your Supabase account (project `nexttwig`) a moment after each change and load on every device you sign in on. The browser copy stays as an offline cache, so NextTwig still works without a connection. The page uses only the publishable key; row level security keeps each person's row private to them. The code is in `sync.js`.
