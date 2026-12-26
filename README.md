@@ -12,7 +12,11 @@ In repository Settings → Pages, select **Deploy from a branch**, then **main**
 
 ## Themes
 
-Tap **Theme** at the top of the page to switch between Garden (the default), Quest trail and Night sky. Only colours, fonts and shapes change; every feature works the same. The choice is saved with your notes, so it is in backups and syncs to your other devices. The code is in `themes.js` and `themes.css`.
+Tap **Theme** at the top of the page to switch between Garden (the default), Quest trail, Night sky and Sudoku. Only colours, fonts and shapes change; every feature works the same. Choosing Sudoku also opens the Grid view. The choice is saved with your notes, so it is in backups and syncs to your other devices. The code is in `themes.js` and `themes.css`.
+
+## Grid view
+
+**Map | List | Grid** above the quests changes how they are laid out. Grid is a 9 by 9 sudoku-style planner: your main goal in the center, 8 main quests around it, and a 3 by 3 block for each quest with its steps. It uses the same quests as the map, in any theme. With more than 8 quests or steps, Previous and Next show the rest. On a phone, tap a block in the small picture to open it. The code is in `grid.js`.
 
 ## Sync between devices
 

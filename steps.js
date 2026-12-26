@@ -6,7 +6,8 @@
 (() => {
   if (typeof renderTree !== 'function') return;
 
-  const SOFT_CAP = 5;
+  // The grid has 8 squares around each quest, so the note waits until those are full.
+  const softCap = () => (s.overviewView === 'grid' ? 8 : 5);
   const nudged = new Set();
   const $s = (id) => document.getElementById(id);
 
@@ -68,7 +69,7 @@
     form.addEventListener('submit', () => {
       setTimeout(() => {
         const kids = quest.children || [];
-        if (kids.length !== before + 1 || kids.length <= SOFT_CAP || nudged.has(quest.id)) return;
+        if (kids.length !== before + 1 || kids.length <= softCap() || nudged.has(quest.id)) return;
         nudged.add(quest.id);
         nudge(quest, kids[kids.length - 1]);
       }, 0);

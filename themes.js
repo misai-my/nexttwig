@@ -1,4 +1,4 @@
-// NextTwig themes: Garden (default), Quest trail and Night sky.
+// NextTwig themes: Garden (default), Quest trail, Night sky and Sudoku.
 // The choice is kept in the app's own data (s.theme), so it is saved with your notes,
 // included in backups and synced to your other devices.
 (() => {
@@ -6,6 +6,7 @@
     { id: 'garden', name: 'Garden', note: 'Soft greens', swatch: ['#f6f3ea', '#6f9a5c', '#d39b3a'] },
     { id: 'trail', name: 'Quest trail', note: 'Warm and playful', swatch: ['#fbf4e7', '#2f6b4c', '#f0a33b'] },
     { id: 'night', name: 'Night sky', note: 'Dark and calm', swatch: ['#0e1c23', '#9fb7bd', '#e8c56a'] },
+    { id: 'sudoku', name: 'Sudoku', note: 'Opens the 9×9 grid', swatch: ['#ffd21f', '#17150c', '#1746d1'] },
   ];
   const DEFAULT = 'garden';
   const valid = (id) => THEMES.some((t) => t.id === id);
@@ -23,7 +24,7 @@
     const theme = valid(id) ? id : DEFAULT;
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'night' ? '#0b171d' : theme === 'trail' ? '#f6ebd5' : '#eaf0e4');
+    if (meta) meta.setAttribute('content', theme === 'night' ? '#0b171d' : theme === 'sudoku' ? '#ffd21f' : theme === 'trail' ? '#f6ebd5' : '#eaf0e4');
     return theme;
   }
 
@@ -101,9 +102,14 @@
 
     function choose(id) {
       if (!valid(id)) return;
-      try { s.theme = id; } catch {}
+      try {
+        s.theme = id;
+        // Sudoku is made for the grid, so it opens there. Map and List still work in it.
+        if (id === 'sudoku') s.overviewView = 'grid';
+      } catch {}
       apply(id);
       if (typeof save === 'function') save();
+      if (id === 'sudoku' && typeof renderTree === 'function') renderTree();
       render();
       if (typeof toast === 'function') toast(THEMES.find((t) => t.id === id).name + ' theme on.');
     }
